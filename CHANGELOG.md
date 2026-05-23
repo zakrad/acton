@@ -6,11 +6,13 @@ All notable changes to this project will be documented in this file.
 
 ### Stdlib
 
-- Added a `@acton/json` module for reading values out of JSON documents during
-  tests and scripts, complementing `fs.readFile`. Values are addressed with a
-  JSON Pointer (RFC 6901): `json.getInt`, `json.getString`, and `json.getBool`
-  return `null` on invalid JSON, a missing path, or a type mismatch (consistent
-  with `@acton/env`), and `json.exists` reports whether a pointer resolves.
+- Added a `@acton/json` module for reading and writing JSON documents during
+  tests and scripts, complementing `fs.readFile`/`fs.writeString`. Values are
+  read by JSON Pointer (RFC 6901): `json.getInt`, `json.getString`, and
+  `json.getBool` return `null` on invalid JSON, a missing path, or a type
+  mismatch (consistent with `@acton/env`), and `json.exists` reports whether a
+  pointer resolves. Documents are written with a builder: `json.beginObject`,
+  `json.setInt`/`setString`/`setBool`/`setRaw`, and `json.build`.
 
 ## [1.1.0] - 22.05.2026
 

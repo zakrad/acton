@@ -924,6 +924,43 @@ pub struct Env<'a> {
     pub test_code: Option<Cell>,
 }
 
+/// Per-run store of in-progress JSON documents built via `@acton/json`.
+///
+/// Mirrors [`MessageIterState`]: `begin_object` mints a handle, the `set_field`
+/// mutators populate it, and `take` removes it when the document is serialized
+/// by `json.build`.
+#[derive(Default)]
+pub struct JsonBuilderState {
+    next_id: u64,
+    values: FxHashMap<u64, serde_json::Value>,
+}
+
+impl JsonBuilderState {
+    pub fn begin_object(&mut self) -> u64 {
+        let id = self.next_id;
+        self.next_id += 1;
+        self.values
+            .insert(id, serde_json::Value::Object(serde_json::Map::new()));
+        id
+    }
+
+    /// Sets `key` to `value` on the object behind `handle`. Returns `false`
+    /// (no-op) if the handle is unknown, e.g. already built.
+    pub fn set_field(&mut self, handle: u64, key: String, value: serde_json::Value) -> bool {
+        if let Some(serde_json::Value::Object(map)) = self.values.get_mut(&handle) {
+            map.insert(key, value);
+            true
+        } else {
+            false
+        }
+    }
+
+    /// Removes and returns the document behind `handle`, if present.
+    pub fn take(&mut self, handle: u64) -> Option<serde_json::Value> {
+        self.values.remove(&handle)
+    }
+}
+
 pub struct Context<'a> {
     pub env: Env<'a>,
 
@@ -931,6 +968,7 @@ pub struct Context<'a> {
     pub asserts: AssertsContext<'a>,
     pub chain: ChainContext<'a>,
     pub message_iters: MessageIterState,
+    pub json_builders: JsonBuilderState,
     pub build: BuildContext<'a>,
     pub debug: DebugCtx<'a>,
     pub is_broadcasting: bool,

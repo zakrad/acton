@@ -1,8 +1,9 @@
-/// Module for reading values out of JSON documents.
+/// Module for reading and writing JSON documents.
 ///
-/// This module provides a small, read-only JSON decoder for use during contract
-/// testing or script execution. It is the natural companion to `fs.readFile`,
-/// which loads a JSON file as a `string` but does not parse it.
+/// This module provides a small JSON decoder and object builder for use during
+/// contract testing or script execution. It is the natural companion to
+/// `fs.readFile`/`fs.writeString`, which move JSON to and from disk as a
+/// `string` but do not parse or assemble it.
 ///
 /// Values are addressed with a JSON Pointer (RFC 6901): a `/`-separated path
 /// such as `/token/decimals` or `/items/0`. An empty pointer (`""`) selects the
@@ -66,3 +67,55 @@ fun json.getBool(src: string, path: string): bool?
 /// - `false` when the source is invalid JSON or the pointer is absent.
 fun json.exists(src: string, path: string): bool
     asm "303 EXTCALL"
+
+/// Begins building a JSON object and returns a builder handle.
+///
+/// Populate the object with `json.setInt`/`setString`/`setBool`/`setRaw`, then
+/// call `json.build` to serialize it to a `string` (which also frees the
+/// handle). The top-level value is always an object; nest arrays or other
+/// objects with `json.setRaw`.
+///
+/// Example:
+/// ```tolk
+/// val doc = json.beginObject();
+/// json.setString(doc, "name", "Demo");
+/// json.setInt(doc, "decimals", 9);
+/// json.setBool(doc, "mintable", true);
+/// json.setRaw(doc, "tags", "[\"a\", \"b\"]");
+/// val out = json.build(doc); // {"name":"Demo","decimals":9,"mintable":true,"tags":["a","b"]}
+/// fs.writeString("out/metadata.json", out);
+/// ```
+fun json.beginObject(): int
+    asm "304 EXTCALL"
+
+/// Sets `key` to an integer value on the object behind `handle`.
+///
+/// Integers beyond 64 bits are written as a JSON string to preserve full
+/// precision (round-trips with `json.getInt`). No-op if `handle` is unknown.
+fun json.setInt(handle: int, key: string, value: int): void
+    asm "305 EXTCALL"
+
+/// Sets `key` to a string value on the object behind `handle`. The value is
+/// JSON-escaped automatically. No-op if `handle` is unknown.
+fun json.setString(handle: int, key: string, value: string): void
+    asm "306 EXTCALL"
+
+/// Sets `key` to a boolean value on the object behind `handle`.
+/// No-op if `handle` is unknown.
+fun json.setBool(handle: int, key: string, value: bool): void
+    asm "307 EXTCALL"
+
+/// Sets `key` to a raw JSON fragment on the object behind `handle`, parsing
+/// `raw` as a JSON value. Use this to nest arrays, objects, or `null` — for
+/// example a nested object via `json.setRaw(outer, "inner", json.build(inner))`.
+///
+/// Returns:
+/// - `true` when `raw` is valid JSON and was set.
+/// - `false` on invalid JSON or an unknown handle (the document is unchanged).
+fun json.setRaw(handle: int, key: string, raw: string): bool
+    asm "308 EXTCALL"
+
+/// Serializes the object behind `handle` to a JSON `string` and frees the
+/// handle. Returns `null` if the handle is unknown (e.g. already built).
+fun json.build(handle: int): string?
+    asm "309 EXTCALL"
