@@ -75,6 +75,52 @@ fn path_exists_impl(ctx: &mut Context, stack: &mut Tuple, path: String) -> anyho
     Ok(())
 }
 
+extension!(is_file in (Context) with (path: String) using is_file_impl);
+fn is_file_impl(ctx: &mut Context, stack: &mut Tuple, path: String) -> anyhow::Result<()> {
+    stack.push_bool(
+        ctx.resolve_project_read_path(&path)
+            .is_some_and(|path| path.is_file()),
+    );
+    Ok(())
+}
+
+extension!(is_dir in (Context) with (path: String) using is_dir_impl);
+fn is_dir_impl(ctx: &mut Context, stack: &mut Tuple, path: String) -> anyhow::Result<()> {
+    stack.push_bool(
+        ctx.resolve_project_read_path(&path)
+            .is_some_and(|path| path.is_dir()),
+    );
+    Ok(())
+}
+
+extension!(read_dir in (Context) with (path: String) using read_dir_impl);
+fn read_dir_impl(ctx: &mut Context, stack: &mut Tuple, path: String) -> anyhow::Result<()> {
+    let Some(path) = ctx.resolve_project_read_path(&path) else {
+        stack.push(TupleItem::Null);
+        return Ok(());
+    };
+
+    let Ok(read_dir) = std::fs::read_dir(&path) else {
+        stack.push(TupleItem::Null);
+        return Ok(());
+    };
+
+    // Entry names only (not full paths), sorted for deterministic, hermetic
+    // results regardless of the host filesystem's iteration order.
+    let mut names: Vec<String> = read_dir
+        .filter_map(Result::ok)
+        .filter_map(|entry| entry.file_name().into_string().ok())
+        .collect();
+    names.sort();
+
+    let mut items = Tuple::empty();
+    for name in &names {
+        items.push_string(name);
+    }
+    stack.push(TupleItem::Tuple(items));
+    Ok(())
+}
+
 pub fn register_extensions<T: BaseExecutor>(executor: &mut T, ctx: &mut Context) {
     register_ext_methods!(executor, ctx, {
         3 => read_file : 1,
@@ -82,5 +128,8 @@ pub fn register_extensions<T: BaseExecutor>(executor: &mut T, ctx: &mut Context)
         5 => write_string : 2,
         7 => write_bytes : 2,
         22 => path_exists : 1,
+        58 => read_dir : 1,
+        59 => is_file : 1,
+        60 => is_dir : 1,
     });
 }

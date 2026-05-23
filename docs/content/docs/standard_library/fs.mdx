@@ -132,3 +132,58 @@ Returns:
 
 <SourceCodeLink href="https://github.com/ton-blockchain/acton/blob/master/lib/fs.tolk#L83" />
 
+## `fs.isFile`
+
+```tolk
+fun fs.isFile(path: string): bool
+```
+
+Checks whether a path exists and is a regular file.
+
+Returns `false` when the path is missing, is a directory, is absolute, or
+escapes the project root.
+
+<SourceCodeLink href="https://github.com/ton-blockchain/acton/blob/master/lib/fs.tolk#L90" />
+
+## `fs.isDir`
+
+```tolk
+fun fs.isDir(path: string): bool
+```
+
+Checks whether a path exists and is a directory.
+
+Returns `false` when the path is missing, is a regular file, is absolute, or
+escapes the project root.
+
+<SourceCodeLink href="https://github.com/ton-blockchain/acton/blob/master/lib/fs.tolk#L97" />
+
+## `fs.readDir`
+
+```tolk
+fun fs.readDir(path: string): array<string>?
+```
+
+Lists the entries of a directory.
+
+Returns:
+- an `array<string>` of entry names (not full paths), sorted lexicographically
+  for deterministic results. Both files and subdirectories are included.
+- `null` when the path is missing, is not a directory, is absolute, or
+  escapes the project root.
+
+Example:
+```tolk
+val entries = fs.readDir("fixtures");
+if (entries != null) {
+    var i = 0;
+    while (i < entries.size()) {
+        val name = entries.get(i);
+        println(name);
+        i = i + 1;
+    }
+}
+```
+
+<SourceCodeLink href="https://github.com/ton-blockchain/acton/blob/master/lib/fs.tolk#L120" />
+

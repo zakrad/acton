@@ -2,6 +2,15 @@
 
 All notable changes to this project will be documented in this file.
 
+## [Unreleased]
+
+### Stdlib
+
+- `@acton/fs` gained directory helpers: `fs.readDir` returns an `array<string>`
+  of entry names (sorted lexicographically, `null` when the path is missing or
+  not a directory), and `fs.isFile`/`fs.isDir` report a path's type. All respect
+  the existing project-root sandboxing.
+
 ## [1.1.0] - 22.05.2026
 
 Acton 1.1.0 is the first feature release after `v1.0.0`. It focuses on

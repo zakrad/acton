@@ -82,3 +82,40 @@ fun fs.writeBytes(path: string, data: slice): bool
 /// - `false` when the path is absolute or escapes the project root.
 fun fs.exists(path: string): bool
     asm "22 EXTCALL"
+
+/// Checks whether a path exists and is a regular file.
+///
+/// Returns `false` when the path is missing, is a directory, is absolute, or
+/// escapes the project root.
+fun fs.isFile(path: string): bool
+    asm "59 EXTCALL"
+
+/// Checks whether a path exists and is a directory.
+///
+/// Returns `false` when the path is missing, is a regular file, is absolute, or
+/// escapes the project root.
+fun fs.isDir(path: string): bool
+    asm "60 EXTCALL"
+
+/// Lists the entries of a directory.
+///
+/// Returns:
+/// - an `array<string>` of entry names (not full paths), sorted lexicographically
+///   for deterministic results. Both files and subdirectories are included.
+/// - `null` when the path is missing, is not a directory, is absolute, or
+///   escapes the project root.
+///
+/// Example:
+/// ```tolk
+/// val entries = fs.readDir("fixtures");
+/// if (entries != null) {
+///     var i = 0;
+///     while (i < entries.size()) {
+///         val name = entries.get(i);
+///         println(name);
+///         i = i + 1;
+///     }
+/// }
+/// ```
+fun fs.readDir(path: string): array<string>?
+    asm "58 EXTCALL"
